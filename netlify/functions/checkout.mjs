@@ -448,6 +448,89 @@ function shopperMessage(errors) {
   return map[code] || 'We couldn’t complete the payment. Please try again or use another card.';
 }
 
+// ORDER CONFIRMATION EMAIL — sent from here through the EmailJS REST API (never from the browser),
+// only after Square returns a COMPLETED payment. A failed email is logged and never fails the checkout.
+//   EMAILJS_SERVICE_ID, EMAILJS_ORDER_TEMPLATE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY (server-side only)
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+const usd = (cents) => '$' + (cents / 100).toFixed(2);
+
+function orderEmailHtml(o) {
+  const serif = "font-family:Georgia,'Times New Roman',Times,serif";
+  const row = (label, value, strong) => `<tr>
+  <td style="padding:6px 0;font-size:14px;color:#555">${esc(label)}</td>
+  <td style="padding:6px 0;font-size:14px;text-align:right;${strong ? 'font-weight:bold;color:#000' : 'color:#000'}">${esc(value)}</td>
+</tr>`;
+  const items = o.items.map((i) => `<tr>
+  <td style="padding:14px 0;border-bottom:1px solid #e5e5e5;vertical-align:top">
+    <div style="font-size:16px;color:#000">${esc(i.name)}</div>
+    <div style="font-size:13px;color:#555;padding-top:4px">Size: ${esc(i.size)}${i.color ? ' · Color: ' + esc(i.color) : ''} · Qty: ${esc(i.quantity)}</div>
+  </td>
+  <td style="padding:14px 0;border-bottom:1px solid #e5e5e5;vertical-align:top;text-align:right;font-size:15px;color:#000">${esc(usd(i.price))}</td>
+</tr>`).join('');
+  const a = o.address;
+  const addr = [a.name, a.address1, a.address2, [a.city, a.state].filter(Boolean).join(', ') + (a.postal ? ' ' + a.postal : ''), a.country]
+    .filter(Boolean).map(esc).join('<br>');
+  return `<div style="background:#ffffff;margin:0;padding:32px 16px;${serif};color:#000">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;margin:0 auto;border-collapse:collapse;${serif}">
+  <tr><td style="text-align:center;padding:8px 0 24px;border-bottom:2px solid #000">
+    <div style="font-size:26px;letter-spacing:8px;color:#000">NEGRIS LEBRUM</div>
+  </td></tr>
+  <tr><td style="padding:28px 0 8px">
+    <div style="font-size:20px;color:#000">Thank you for your order, ${esc(o.firstName)}.</div>
+    <div style="font-size:14px;color:#555;padding-top:8px">Your order is confirmed. Order number <strong style="color:#000">#${esc(o.orderNumber)}</strong></div>
+  </td></tr>
+  <tr><td style="padding:16px 0 0">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;${serif}">${items}</table>
+  </td></tr>
+  <tr><td style="padding:12px 0">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;${serif}">
+      ${o.code ? row('Discount code ' + o.code, '−' + usd(o.discount)) : ''}
+      ${o.code ? row('You saved', usd(o.discount)) : ''}
+      ${row('Shipping', o.shipping)}
+      <tr><td colspan="2" style="border-top:1px solid #000;padding:0;height:1px;line-height:1px;font-size:1px">&nbsp;</td></tr>
+      ${row('Total', usd(o.total), true)}
+    </table>
+  </td></tr>
+  ${o.preorder ? `<tr><td style="padding:8px 0 16px;font-size:14px;color:#000;font-style:italic">Pre-order items ship January–February 2027.</td></tr>` : ''}
+  <tr><td style="padding:16px 0;border-top:1px solid #e5e5e5">
+    <div style="font-size:12px;letter-spacing:2px;color:#555;padding-bottom:6px">SHIPPING TO</div>
+    <div style="font-size:14px;line-height:1.6;color:#000">${addr}</div>
+  </td></tr>
+  ${o.receiptUrl ? `<tr><td style="padding:8px 0 24px">
+    <a href="${esc(o.receiptUrl)}" style="display:inline-block;background:#000;color:#fff;text-decoration:none;padding:12px 24px;font-size:13px;letter-spacing:2px">VIEW RECEIPT</a>
+  </td></tr>` : ''}
+  <tr><td style="padding:20px 0 0;border-top:2px solid #000;text-align:center;font-size:13px;color:#555">
+    Questions? Reply to this email or write <a href="mailto:staff@negrislebrum.com" style="color:#000">staff@negrislebrum.com</a>.
+  </td></tr>
+</table>
+</div>`;
+}
+
+async function sendOrderEmail(o) {
+  const keys = ['EMAILJS_SERVICE_ID', 'EMAILJS_ORDER_TEMPLATE_ID', 'EMAILJS_PUBLIC_KEY', 'EMAILJS_PRIVATE_KEY'];
+  const missing = keys.filter((k) => !process.env[k]);
+  if (missing.length) throw new Error('Missing env vars: ' + missing.join(', '));
+  const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      service_id: process.env.EMAILJS_SERVICE_ID,
+      template_id: process.env.EMAILJS_ORDER_TEMPLATE_ID,
+      user_id: process.env.EMAILJS_PUBLIC_KEY,
+      accessToken: process.env.EMAILJS_PRIVATE_KEY,
+      template_params: {
+        to_email: o.email,
+        subject: 'Your Negris LeBrum order is confirmed – #' + o.orderNumber,
+        message_html: orderEmailHtml(o),
+      },
+    }),
+  });
+  if (!res.ok) throw new Error('EmailJS ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 200));
+}
+
 export default async (req) => {
   const cfg = env();
   const url = new URL(req.url);
@@ -649,6 +732,30 @@ export default async (req) => {
   const cartId = str(body.cartId, 45);
   if (CART_ID.test(cartId)) {
     await carts().delete(cartId).catch((e) => console.error('Paid cart not deleted', cartId, e && e.message));
+  }
+  // Order confirmation email — only for a COMPLETED payment; a failure is logged and the order still stands.
+  if (p.status === 'COMPLETED') {
+    const orderNumber = p.receipt_number || p.order_id || p.id;
+    try {
+      await sendOrderEmail({
+        email: buyer.email, firstName: buyer.givenName, orderNumber,
+        items: [{ name: item.name, size, color, quantity: 1, price: item.amount }],
+        code: promo ? promo.code : '', discount,
+        shipping: promo && promo.c.freeShipping ? 'Free' : 'Included',
+        total: amount,
+        preorder: !!item.closes,
+        receiptUrl: p.receipt_url || '',
+        address: {
+          name: buyer.givenName + ' ' + buyer.familyName, address1: buyer.address1, address2: buyer.address2,
+          city: buyer.city, state: buyer.state, postal: buyer.postal, country: buyer.country,
+        },
+      });
+      console.log('Order confirmation email sent', JSON.stringify({ order: orderNumber, payment: p.id, success: true }));
+    } catch (e) {
+      console.error('Order confirmation email failed', JSON.stringify({ order: orderNumber, payment: p.id, success: false, error: e && e.message }));
+    }
+  } else {
+    console.log('Order confirmation email not sent', JSON.stringify({ payment: p.id, status: p.status }));
   }
   return Response.json({
     ok: true,
