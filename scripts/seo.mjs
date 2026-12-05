@@ -36,12 +36,14 @@ const PAGES = {
     description: 'Negris LeBrum knitwear: the Logo Sweater, varsity knits, vests and houndstooth. Signature pieces from an American luxury fashion house.' },
   accessories: { path: '/accessories',   title: 'Luxury Accessories & Gifts | Negris LeBrum',
     description: 'Negris LeBrum accessories: signature sunglasses, the Williams Bag, the Unity Watch, logo socks and the Holiday Sport Package. Gift-ready American luxury.' },
-  vault:       { path: '/vault',         title: 'The Vault: Black Friday Fashion Sale | Negris LeBrum',
-    description: 'The Vault: archive classics from Negris LeBrum at Black Friday prices, plus an extra 25% off with code VAULT25. Once it’s gone, it’s gone.' },
+  vault:       { path: '/vault',         title: 'The Vault: Holiday Season Sale | Negris LeBrum',
+    description: 'The Vault: archive classics from Negris LeBrum at 50% off for the holiday season, plus an extra 25% off with code VAULT25. While supplies last.' },
   western:     { path: '/western',       title: 'NL Western Collection | Negris LeBrum',
     description: 'NL Western, a collection from Negris LeBrum, the American luxury fashion house rooted in the American South. The first pieces arrive soon.' },
   live:        { path: '/live',          title: 'NL Live Holiday Trunk Show & Preorder | Negris LeBrum',
     description: 'NL Live: the Negris LeBrum holiday trunk show. Watch twenty-one looks and preorder women’s luxury clothing from a Houston designer.' },
+  holidaybae:  { path: '/holiday-bae',   title: 'Holiday Bae | Private Screening | Negris LeBrum',
+    description: 'Holiday Bae, a Negris LeBrum holiday comedy. Five models, one runway, and a very unusual business idea. Watch the private screening.' },
   about:       { path: '/about',         title: 'Our Story | Houston Designer | Negris LeBrum',
     description: 'Founded in 1999 at Texas Southern University in Houston, Negris LeBrum is an American luxury fashion house rooted in a Louisiana love story.' },
   press:       { path: '/press',         title: 'Press | Negris LeBrum American Luxury Fashion',
@@ -55,7 +57,7 @@ const PAGES = {
 };
 // Not for search (personal pages), titles only.
 const PRIVATE = { wishlist: 'Wishlist | Negris LeBrum', bag: 'Your Bag | Negris LeBrum' };
-const LABEL = { western: 'NL Western', live: 'NL Live', about: 'Our Story', press: 'Press', events: 'Events', contact: 'Contact', returns: 'Returns & Exchanges' };
+const LABEL = { western: 'NL Western', live: 'NL Live', holidaybae: 'Holiday Bae', about: 'Our Story', press: 'Press', events: 'Events', contact: 'Contact', returns: 'Returns & Exchanges' };
 const CAT = { rtw: ['Ready-to-Wear', 'rtw'], knit: ['Knitwear', 'knitwear'], vault: ['The Vault', 'vault'], acc: ['Accessories', 'accessories'] };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

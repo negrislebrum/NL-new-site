@@ -79,7 +79,7 @@ export default async (req: Request, context: any) => {
 };
 
 export const config = {
-  path: ['/', '/index.html', '/ready-to-wear', '/tailoring', '/knitwear', '/accessories', '/vault', '/western', '/live',
+  path: ['/', '/index.html', '/ready-to-wear', '/tailoring', '/knitwear', '/accessories', '/vault', '/western', '/live', '/holiday-bae',
     '/about', '/press', '/events', '/contact', '/returns', '/products/*'],
   method: 'GET',
   onError: 'bypass',

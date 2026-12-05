@@ -22,6 +22,29 @@
   to = "/index.html"
   status = 200
 
+# Holiday Bae — the private screening film page. The old /holiday-bay address moves here permanently.
+[[redirects]]
+  from = "/holiday-bay"
+  to = "/holiday-bae"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/holiday-bay/"
+  to = "/holiday-bae"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/holiday-bae"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/holiday-bae/"
+  to = "/index.html"
+  status = 200
+
 # Every page and product has its own address; all are served by the single-page site,
 # which opens the right page (and the seo edge function sets its title, description and share image).
 

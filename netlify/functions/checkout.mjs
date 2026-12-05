@@ -24,7 +24,7 @@
 //
 // PROMO CODES live in CODES below. Each use is recorded in Netlify Database (coupon_redemptions)
 // so per-customer and total limits hold across every order.
-// KNIT75 (private Black Friday knit code) keeps its per-piece / per-size counts in Netlify Blobs
+// KNIT75 (private knit code) keeps its per-piece / per-size counts in Netlify Blobs
 // (store "knit75-redemptions") instead — see knitLimit() below.
 
 import { getDatabase } from '@netlify/database';
@@ -35,6 +35,15 @@ const SMLXL = ['S', 'M', 'L', 'XL'];
 const XSXL = ['XS', 'S', 'M', 'L', 'XL'];
 // NL Live preorders close Dec 15, 2026, 11:59 PM Central.
 const PREORDER_CLOSE = Date.parse('2026-12-15T23:59:59-06:00');
+
+// Holiday Season: The Vault 50% off, VAULT25 and KNIT75 run through Dec 20, 2026, 11:59 PM Central
+// (America/Chicago, CST). From this moment Vault pieces are charged their regular price and both codes stop working.
+const HOLIDAY_END = Date.parse('2026-12-21T06:00:00Z');
+
+// The price charged now: a piece with saleEnds goes back to its regular price once the sale has ended.
+function current(item) {
+  return item && item.saleEnds && Date.now() >= item.saleEnds ? { ...item, amount: item.regular } : item;
+}
 
 const CATALOG = {
   // Black Friday prices — Ready-to-Wear 35% off (Emerald Rose Suit and Mini 50% off), The Vault 50% off,
@@ -54,21 +63,21 @@ const CATALOG = {
   'negris-originals':      { name: 'NEGRIS Originals',                       amount:  18500, sizes: SMLXL },
   'classic-vest':          { name: 'The Classic Vest',                       amount:   7800, sizes: ['M', 'L'] },
   'logo-sweater':          { name: 'The Logo Sweater',                       amount:  18500, sizes: ['M', 'L', 'XL'] },
-  // The Vault
+  // The Vault — 50% off through HOLIDAY_END (regular: the price after it, the "was" price in index.html)
   // stock: per-size inventory is kept in Netlify Database (inventory table); usOnly: ships within the US only.
-  'oscar-gold-jumpsuit':   { name: 'The Oscar Gold Jumpsuit',                amount:  18750, sizes: ['S', 'M', 'L'], stock: true, usOnly: true },
-  'elephant-ear-suit':     { name: 'Velvet & Brocade Elephant Collar Suit',  amount:  39500, sizes: SMLXL },
-  'biker-set':             { name: 'Emerald Moto Set',                       amount:  29500, sizes: SMLXL },
-  'sarahs-dress':          { name: "Sarah's Dress",                          amount:  29500, sizes: SMLXL },
-  'pearl-satin-set':       { name: 'The Emerald Velvet Trouser',             amount:   9500, sizes: SMLXL },
-  'cowl-neck-dress':       { name: 'The Cowl-Neck Dress',                    amount:  25500, sizes: SMLXL },
-  'curtain-dress':         { name: 'Noir Satin Drape Dress',                 amount:  24500, sizes: SMLXL },
-  'audrey':                { name: 'The Audrey',                             amount:  23500, sizes: SMLXL },
-  'funkadelic':            { name: 'The Funkadelic Dress',                   amount:  11500, sizes: ['M'] },
-  'n-sweater-vest':        { name: 'The N Sweater Vest',                     amount:   7500, sizes: ['M', 'L'] },
-  'apron-dress':           { name: 'Apron Dress',                            amount:  18500, sizes: XSXL },
-  'fingerprint-dress':     { name: 'Fingerprint Dress',                      amount:  19500, sizes: XSXL },
-  'polka-dot-romper-set':  { name: 'Polka Dot Romper Set (with cotton logo socks)', amount: 15500, sizes: XSXL },
+  'oscar-gold-jumpsuit':   { name: 'The Oscar Gold Jumpsuit',                amount:  18750, regular: 37500, saleEnds: HOLIDAY_END, sizes: ['S', 'M', 'L'], stock: true, usOnly: true },
+  'elephant-ear-suit':     { name: 'Velvet & Brocade Elephant Collar Suit',  amount:  39500, regular: 79500, saleEnds: HOLIDAY_END, sizes: SMLXL },
+  'biker-set':             { name: 'Emerald Moto Set',                       amount:  29500, regular: 59500, saleEnds: HOLIDAY_END, sizes: SMLXL },
+  'sarahs-dress':          { name: "Sarah's Dress",                          amount:  29500, regular: 59500, saleEnds: HOLIDAY_END, sizes: SMLXL },
+  'pearl-satin-set':       { name: 'The Emerald Velvet Trouser',             amount:   9500, regular: 19500, saleEnds: HOLIDAY_END, sizes: SMLXL },
+  'cowl-neck-dress':       { name: 'The Cowl-Neck Dress',                    amount:  25500, regular: 52500, saleEnds: HOLIDAY_END, sizes: SMLXL },
+  'curtain-dress':         { name: 'Noir Satin Drape Dress',                 amount:  24500, regular: 49500, saleEnds: HOLIDAY_END, sizes: SMLXL },
+  'audrey':                { name: 'The Audrey',                             amount:  23500, regular: 47500, saleEnds: HOLIDAY_END, sizes: SMLXL },
+  'funkadelic':            { name: 'The Funkadelic Dress',                   amount:  11500, regular: 24500, saleEnds: HOLIDAY_END, sizes: ['M'] },
+  'n-sweater-vest':        { name: 'The N Sweater Vest',                     amount:   7500, regular: 16500, saleEnds: HOLIDAY_END, sizes: ['M', 'L'] },
+  'apron-dress':           { name: 'Apron Dress',                            amount:  18500, regular: 37500, saleEnds: HOLIDAY_END, sizes: XSXL },
+  'fingerprint-dress':     { name: 'Fingerprint Dress',                      amount:  19500, regular: 39500, saleEnds: HOLIDAY_END, sizes: XSXL },
+  'polka-dot-romper-set':  { name: 'Polka Dot Romper Set (with cotton logo socks)', amount: 15500, regular: 32500, saleEnds: HOLIDAY_END, sizes: XSXL },
   // Accessories
   'sport-package':         { name: 'The Holiday Sport Package',              amount:  65000, sizes: ONE },
   'williams-bag':          { name: 'The Williams Bag',                       amount:  59500, sizes: ONE },
@@ -121,12 +130,13 @@ const CODES = {
     expires: Date.parse('2026-11-24T06:00:00Z'), // 11:59 PM CST Nov 23 is the last valid minute
     soldOut: 'The Holiday Sport Package is sold out.',
   },
-  // Black Friday: an extra 25% off Vault pieces only. No use limit.
+  // Holiday Season: an extra 25% off Vault pieces only. No use limit.
   VAULT25: {
     items: VAULT, pct: 25,
-    expires: Date.parse('2026-12-01T06:00:00Z'), // 11:59 PM CST Nov 30 is the last valid minute
+    expires: HOLIDAY_END, // 11:59 PM CST Dec 20 is the last valid minute
   },
-  // Black Friday, private (never shown on the site): knit pieces at a set price.
+  // Holiday Season, private (never shown on the site): knit pieces at a set price.
+  // Counts carry over from Black Friday: uses already recorded still count against blobLimit.
   // blobLimit: uses per piece, or per size ({ M: 5, L: 2 }); counted in Netlify Blobs. When a piece or
   // size is used up, only the code stops working for it — the piece can still be bought at full price.
   KNIT75: {
@@ -134,7 +144,7 @@ const CODES = {
     price: { 'logo-sweater': 7500, 'negris-originals': 7500, 'n-varsity-knit': 7500, 'no-war-knit': 7500, 'classic-vest': 4500 },
     blobLimit: { 'logo-sweater': 10, 'negris-originals': 10, 'n-varsity-knit': 10, 'no-war-knit': 10, 'classic-vest': { M: 5, L: 2 } },
     soldOut: 'This offer has sold out for this item.',
-    expires: Date.parse('2026-12-01T06:00:00Z'), // 11:59 PM CST Nov 30 is the last valid minute
+    expires: HOLIDAY_END, // 11:59 PM CST Dec 20 is the last valid minute
   },
 };
 
@@ -384,7 +394,8 @@ async function locationId(cfg) {
 
 function publicCatalog() {
   const out = {};
-  for (const [id, item] of Object.entries(CATALOG)) {
+  for (const [id, raw] of Object.entries(CATALOG)) {
+    const item = current(raw);
     out[id] = { name: item.name, amount: item.amount, sizes: item.sizes, colors: item.colors || [], usOnly: !!item.usOnly };
   }
   return out;
@@ -405,7 +416,7 @@ async function saveCart(body) {
   const email = str(body.email, 120).toLowerCase();
   if (!CART_ID.test(cartId) || !EMAIL.test(email)) return Response.json({ ok: false }, { status: 400 });
   const id = str(body.id, 60);
-  const item = Object.prototype.hasOwnProperty.call(CATALOG, id) ? CATALOG[id] : null;
+  const item = Object.prototype.hasOwnProperty.call(CATALOG, id) ? current(CATALOG[id]) : null;
   if (!item) return Response.json({ ok: false }, { status: 400 });
   const size = item.sizes.includes(str(body.size, 20)) ? str(body.size, 20) : '';
   const color = (item.colors || []).includes(str(body.color, 40)) ? str(body.color, 40) : '';
@@ -582,7 +593,7 @@ export default async (req) => {
 
   // The item, size and color must match the server list. Price comes only from CATALOG.
   const id = str(body.id, 60);
-  const item = Object.prototype.hasOwnProperty.call(CATALOG, id) ? CATALOG[id] : null;
+  const item = Object.prototype.hasOwnProperty.call(CATALOG, id) ? current(CATALOG[id]) : null;
   if (!item) return Response.json({ ok: false, error: 'This piece isn’t available for checkout.' }, { status: 400 });
   if (item.closes && Date.now() > item.closes) {
     return Response.json({ ok: false, error: 'Preorders for this look closed December 15, 2026.' }, { status: 410 });
