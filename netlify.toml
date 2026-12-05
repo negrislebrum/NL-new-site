@@ -84,3 +84,16 @@
   from = "/products/*"
   to = "/index.html"
   status = 200
+
+# Holiday Bae film page (holiday-bae/index.html). The film's earlier address forwards to it.
+[[redirects]]
+  from = "/holiday-bay"
+  to = "/holiday-bae"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/holiday-bay/*"
+  to = "/holiday-bae"
+  status = 301
+  force = true

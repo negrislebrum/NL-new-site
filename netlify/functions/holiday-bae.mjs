@@ -1,21 +1,27 @@
-// netlify/functions/holiday-bay.mjs
+// netlify/functions/holiday-bae.mjs
 //
-// Private screening of "Holiday Bay" at negrislebrum.com/holiday-bay.
-//   POST /api/holiday-bay/signin  { name, email }  → saves the sign-in, sets a 30-day session cookie
-//   GET  /api/holiday-bay/access                   → returns the video embed only if the cookie is valid
+// Private screening of "Holiday Bae" at negrislebrum.com/holiday-bae.
+//   GET  /api/holiday-bae/status                   → { ended } (public; used for the page state and the nav link)
+//   POST /api/holiday-bae/signin  { name, email }  → saves the sign-in, sets a 30-day session cookie (no video)
+//   GET  /api/holiday-bae/access                   → returns the video ID only if the cookie is valid
 //
-// Sign-ins (name, email, date) are kept in the "holiday-bay-signins" blob store.
-// Sessions are random tokens kept in the "holiday-bay-sessions" store; the cookie only holds the token.
-// The video ID lives here, so it never appears in the page before sign-in.
+// The screening ends Sunday, Dec 6, 2026 at 11:59 PM America/Chicago (CST, UTC-6), checked here on the server.
+// After that the video ID is never returned to anyone; sign-ins are still saved for the next screening.
+//
+// Sign-ins (name, email, date) are kept in the "holiday-bay-signins" blob store, and sessions (random tokens;
+// the cookie only holds the token) in "holiday-bay-sessions". The store and cookie names are kept from the
+// film's earlier "Holiday Bay" page so existing viewers stay signed in.
 import { getStore } from '@netlify/blobs';
 
 const VIDEO_ID = 'vPijb8dWadM';
-const EMBED_URL = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?rel=0&modestbranding=1`;
+const ENDS_AT = Date.parse('2026-12-06T23:59:00-06:00');
 const COOKIE = 'nl_hb_session';
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
 const signins = () => getStore({ name: 'holiday-bay-signins', consistency: 'strong' });
 const sessions = () => getStore({ name: 'holiday-bay-sessions', consistency: 'strong' });
+
+const ended = () => Date.now() >= ENDS_AT;
 
 const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), {
@@ -49,10 +55,16 @@ function newToken() {
 export default async (req) => {
   const path = new URL(req.url).pathname;
 
+  if (path.endsWith('/status') && req.method === 'GET') {
+    return json({ ok: true, ended: ended(), endsAt: new Date(ENDS_AT).toISOString() });
+  }
+
   if (path.endsWith('/access') && req.method === 'GET') {
+    if (ended()) return json({ ok: false, ended: true }, 410);
     const s = await validSession(req);
-    if (!s) return json({ ok: false }, 401);
-    return json({ ok: true, name: s.name, embed: EMBED_URL });
+    if (!s) return json({ ok: false, ended: false }, 401);
+    if (ended()) return json({ ok: false, ended: true }, 410);
+    return json({ ok: true, name: s.name, videoId: VIDEO_ID });
   }
 
   if (path.endsWith('/signin') && req.method === 'POST') {
@@ -65,18 +77,20 @@ export default async (req) => {
 
     const date = new Date().toISOString();
     const token = newToken();
+    const isEnded = ended();
     await Promise.all([
-      signins().setJSON(`${date}_${token.slice(0, 8)}`, { name, email, date }),
+      signins().setJSON(`${date}_${token.slice(0, 8)}`, { name, email, date, film: 'holiday-bae', afterEnd: isEnded }),
       sessions().setJSON(token, { name, email, created: date, expires: Date.now() + MAX_AGE * 1000 }),
     ]);
 
     const cookie = `${COOKIE}=${token}; Max-Age=${MAX_AGE}; Path=/; HttpOnly; Secure; SameSite=Lax`;
-    return json({ ok: true, name, embed: EMBED_URL }, 200, { 'Set-Cookie': cookie });
+    // No video here: the page then calls /access, which returns the video ID only once the cookie checks out.
+    return json({ ok: true, ended: isEnded, name }, 200, { 'Set-Cookie': cookie });
   }
 
   return json({ ok: false, error: 'Not found.' }, 404);
 };
 
 export const config = {
-  path: ['/api/holiday-bay/signin', '/api/holiday-bay/access'],
+  path: ['/api/holiday-bae/status', '/api/holiday-bae/signin', '/api/holiday-bae/access'],
 };

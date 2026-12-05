@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Holiday Bay | Negris LeBrum</title>
+<title>Holiday Bae | Negris LeBrum</title>
 <meta name="description" content="A Negris LeBrum holiday comedy. Five models, one runway, and a very unusual business idea." />
 <meta name="robots" content="noindex" />
-<link rel="canonical" href="https://negrislebrum.com/holiday-bay" />
+<link rel="canonical" href="https://negrislebrum.com/holiday-bae" />
 <meta property="og:site_name" content="Negris LeBrum" />
-<meta property="og:title" content="Holiday Bay | Negris LeBrum" />
+<meta property="og:title" content="Holiday Bae | Negris LeBrum" />
 <meta property="og:description" content="A Negris LeBrum holiday comedy. Five models, one runway, and a very unusual business idea." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -45,6 +45,8 @@
   .btn[disabled]{opacity:.6;cursor:default}
   .msg{font-size:13px;min-height:20px;color:#e8c9c9;margin-top:4px}
   .hidden{display:none !important}
+  .ends{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);margin-top:20px}
+  .gate .done{font-family:var(--display);font-style:italic;font-size:clamp(18px,2.2vw,22px);color:#fff;margin:0 0 20px}
   .after{text-align:center;margin-top:48px}
   .after p{font-family:var(--display);font-size:clamp(19px,2.2vw,23px);margin-bottom:22px}
   .btn-dark{display:inline-block;background:var(--ink);color:#fff;border:1px solid var(--ink);font-size:12px;letter-spacing:.22em;text-transform:uppercase;padding:16px 34px}
@@ -73,19 +75,20 @@
 <main>
   <div class="intro">
     <div class="eyebrow">A Holiday Comedy Short</div>
-    <h1>HOLIDAY BAY</h1>
+    <h1>HOLIDAY BAE</h1>
     <p>A Negris LeBrum holiday comedy. Five models, one runway, and a very unusual business idea.</p>
+    <div class="ends" id="ends">Private screening ends Sunday, Dec 6 at 11:59 PM CT.</div>
   </div>
 
   <div class="screen locked" id="screen">
     <div class="gate hidden" id="gate">
       <div class="gate-in">
-        <h2>Private Screening</h2>
-        <p class="sub">Enter your name and email to watch.</p>
+        <h2 id="gateTitle">Private Screening</h2>
+        <p class="sub" id="gateSub">Enter your name and email to watch.</p>
         <form id="signin" novalidate>
           <input name="name" type="text" placeholder="First name" autocomplete="given-name" required maxlength="80" />
           <input name="email" type="email" placeholder="Email" autocomplete="email" required maxlength="200" />
-          <div><button class="btn" type="submit">Watch the Film</button></div>
+          <div><button class="btn" type="submit" id="gateBtn">Watch Now</button></div>
           <div class="msg" id="msg" role="alert"></div>
         </form>
       </div>
@@ -93,7 +96,7 @@
   </div>
 
   <div class="after">
-    <p>The looks from Holiday Bay are available for pre-order.</p>
+    <p>The looks from Holiday Bae are available for pre-order.</p>
     <a class="btn-dark" href="/live">Shop the Film</a>
   </div>
 </main>
@@ -104,11 +107,29 @@
 (function(){
   var screen = document.getElementById('screen'), gate = document.getElementById('gate');
   var form = document.getElementById('signin'), msg = document.getElementById('msg');
+  var btn = document.getElementById('gateBtn');
+  var EMBED = 'https://www.youtube-nocookie.com/embed/';
 
-  function play(embed){
+  function showGate(){ gate.classList.remove('hidden'); }
+
+  // Screening over (decided by the server): no video, keep the form for the next one.
+  function showEnded(joined){
+    document.getElementById('ends').classList.add('hidden');
+    document.getElementById('gateTitle').textContent = 'Private Screening';
+    document.getElementById('gateSub').className = 'done';
+    document.getElementById('gateSub').textContent = joined
+      ? 'Thank you. You are on the list for the next one.'
+      : 'The private screening of Holiday Bae has ended. Join the list for the next one.';
+    btn.textContent = 'Join the List';
+    btn.disabled = false;
+    showGate();
+  }
+
+  function play(id){
+    if (!/^[\w-]{6,20}$/.test(id)) return showGate();
     var f = document.createElement('iframe');
-    f.src = embed;
-    f.title = 'Holiday Bay — a Negris LeBrum holiday comedy';
+    f.src = EMBED + encodeURIComponent(id) + '?rel=0&modestbranding=1';
+    f.title = 'Holiday Bae — a Negris LeBrum holiday comedy';
     f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
     f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.allowFullscreen = true;
@@ -117,18 +138,23 @@
     screen.appendChild(f);
   }
 
-  fetch('/api/holiday-bay/access', { credentials: 'same-origin', cache: 'no-store' })
-    .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(d){ if (d && d.ok && d.embed) play(d.embed); else gate.classList.remove('hidden'); })
-    .catch(function(){ gate.classList.remove('hidden'); });
+  // Asks the server for the video; it answers only with a valid cookie and before the end time.
+  function access(){
+    return fetch('/api/holiday-bae/access', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function(r){ return r.json().catch(function(){ return {}; }); });
+  }
+
+  access()
+    .then(function(d){ if (d && d.ok && d.videoId) play(d.videoId); else if (d && d.ended) showEnded(false); else showGate(); })
+    .catch(showGate);
 
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var name = form.elements.namedItem('name').value.trim(), email = form.elements.namedItem('email').value.trim();
     if (!name) { msg.textContent = 'Please enter your first name.'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please enter a valid email.'; return; }
-    var btn = form.querySelector('button'); btn.disabled = true; msg.textContent = '';
-    fetch('/api/holiday-bay/signin', {
+    btn.disabled = true; msg.textContent = '';
+    fetch('/api/holiday-bae/signin', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: name, email: email })
@@ -136,11 +162,16 @@
       .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
       .then(function(res){
         if (!res.ok || !res.d.ok) throw new Error(res.d && res.d.error);
-        // Add the email to the site's existing newsletter list (Netlify form "newsletter").
+        // Add the sign-in to the site's email list (the Netlify form "newsletter").
         fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ 'form-name': 'newsletter', email: email, date: new Date().toISOString(), page: '/holiday-bay' }).toString()
+          body: new URLSearchParams({ 'form-name': 'newsletter', name: name, email: email, date: new Date().toISOString(), page: '/holiday-bae' }).toString()
         }).catch(function(){});
-        play(res.d.embed);
+        if (res.d.ended) { form.reset(); return showEnded(true); }
+        return access().then(function(d){
+          if (d && d.ok && d.videoId) play(d.videoId);
+          else if (d && d.ended) showEnded(true);
+          else throw new Error('Please allow cookies to watch, then try again.');
+        });
       })
       .catch(function(err){ btn.disabled = false; msg.textContent = (err && err.message) || 'Something went wrong. Please try again.'; });
   });

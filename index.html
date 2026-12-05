@@ -583,7 +583,7 @@
 </form>
 <form name="newsletter" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input type="hidden" name="form-name" value="newsletter" />
-  <input name="email" type="email" /><input name="date" /><input name="page" /><input name="bot-field" />
+  <input name="name" type="text" /><input name="email" type="email" /><input name="date" /><input name="page" /><input name="bot-field" />
 </form>
 <form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
   <input type="hidden" name="form-name" value="contact" />
@@ -618,7 +618,7 @@
     <nav class="ov-nav">
       <a data-go="home">Home</a>
       <a data-go="live" href="/live">NL Live</a>
-      <a href="/holiday-bay">Holiday Bay</a>
+      <a href="/holiday-bae" class="hb-nav">Holiday Bae</a>
       <div class="ov-section">Shop</div>
       <a data-go="rtw">Ready-to-Wear</a>
       <a data-go="knitwear">Knitwear</a>
@@ -1005,7 +1005,7 @@
     <div>
       <h5>More</h5>
       <a data-go="live" href="/live">NL Live</a>
-      <a href="/holiday-bay">Holiday Bay</a><a data-go="vault">The Vault</a><a href="/live">Holiday Trunk Show</a>
+      <a href="/holiday-bae" class="hb-nav">Holiday Bae</a><a data-go="vault">The Vault</a><a href="/live">Holiday Trunk Show</a>
     </div>
     <div>
       <h5>House</h5>
@@ -1999,6 +1999,14 @@
     if(e.key==='Escape' && LB.classList.contains('open')) closePress();
     if(e.key==='Enter' && e.target.hasAttribute && e.target.hasAttribute('data-press')) openPress(e.target.getAttribute('data-press'));
   });
+})();
+</script>
+<script>
+/* Holiday Bae nav link: removed after the private screening ends (Sun, Dec 6, 2026, 11:59 PM CT). The server decides. */
+(function(){
+  var drop=function(){document.querySelectorAll('.hb-nav').forEach(function(a){a.remove();});};
+  if(Date.now()>=Date.parse('2026-12-06T23:59:00-06:00')) return drop();
+  fetch('/api/holiday-bae/status',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){if(d&&d.ended)drop();}).catch(function(){});
 })();
 </script>
 </body>
